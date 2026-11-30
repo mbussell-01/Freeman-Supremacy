@@ -1,0 +1,303 @@
+---
+title: "Notre Dame Football Statistics per Coaching Era"
+format: gfm
+---
+
+For this project, I am looking at Notre Dame Football statistics from 2018 to 2026. More specifically, I am looking at the difference between the last 5 years of the Brian Kelly era and the first 5 years of the Marcus Freeman era. 
+
+First, I will scrape the data fom ESPN's website using Playwright, Pandas, and StringIO. This assists me in scraping 10 years worth of data in one go. From there, the scraped data will be saved into four separate CSV files. These files will focus on passing, rushing, receiving, and defense. 
+
+```{python}
+#| eval: false
+import pandas as pd
+from io import StringIO
+from playwright.async_api import async_playwright
+
+playwright = await async_playwright().start()
+browser = await playwright.chromium.launch(headless=False)
+page = await browser.new_page()
+
+base_url = "https://espn.com"
+passing_list = []
+rushing_list = []
+receiving_list = []
+defense_list = []
+
+for year in range(2018, 2027):
+    era = "Brian Kelly" if year <= 2021 else "Marcus Freeman"
+    url = base_url if year == 2026 else f"{base_url}/season/{year}"
+    await page.goto(url, wait_until="domcontentloaded")
+    await page.wait_for_timeout(5000)
+
+    html = await page.content()
+    tables = pd.read_html(StringIO(html))
+
+    pass_names = tables[0].copy()
+    pass_stats = tables[1].copy()
+    pass_names.columns = ["Name"]
+    pass_df = pd.concat([pass_names, pass_stats], axis=1)
+    pass_df = pass_df[pass_df["Name"] != "Total"]
+    pass_df["Season"] = year
+    pass_df["Era"] = era
+    passing_list.append(pass_df)
+
+    rush_names = tables[2].copy()
+    rush_stats = tables[3].copy()
+    rush_names.columns = ["Name"]
+    rush_df = pd.concat([rush_names, rush_stats], axis=1)
+    rush_df = rush_df[rush_df["Name"] != "Total"]
+    rush_df["Season"] = year
+    rush_df["Era"] = era
+    rushing_list.append(rush_df)
+
+    rec_names = tables[4].copy()
+    rec_stats = tables[5].copy()
+    rec_names.columns = ["Name"]
+    rec_df = pd.concat([rec_names, rec_stats], axis=1)
+    rec_df = rec_df[rec_df["Name"] != "Total"]
+    rec_df["Season"] = year
+    rec_df["Era"] = era
+    receiving_list.append(rec_df)
+
+    def_names = tables[8].copy()
+    def_stats = tables[9].copy()
+    def_names.columns = ["Name"]
+    def_stats.columns = def_stats.columns.get_level_values(-1)
+    def_df = pd.concat([def_names, def_stats], axis=1)
+    def_df = def_df[def_df["Name"] != "Total"]
+    def_df["Season"] = year
+    def_df["Era"] = era
+    defense_list.append(def_df)
+
+await browser.close()
+await playwright.stop()
+
+passing = pd.concat(passing_list, ignore_index=True)
+rushing = pd.concat(rushing_list, ignore_index=True)
+receiving = pd.concat(receiving_list, ignore_index=True)
+defense = pd.concat(defense_list, ignore_index=True)
+
+passing.to_csv("espn_nd_passing_2018_2026.csv", index=False)
+rushing.to_csv("espn_nd_rushing_2018_2026.csv", index=False)
+receiving.to_csv("espn_nd_receiving_2018_2026.csv", index=False)
+defense.to_csv("espn_nd_defense_2018_2026.csv", index=False)
+```
+
+Next, my goal is to split the scraped data from the four CSV files I saved into the the last 5 years of the Brian Kelly era and the first 5 years of the Marucs Freeman era. 
+
+
+First, I will organize the passing statistics from the scraped files and split them up based on coaching eras. 
+```{python}
+import pandas as pd
+passing = pd.read_csv("espn_nd_passing_2018_2026.csv")
+passing["Position"] = passing["Name"].str.extract(r'\s+([A-Z]{1,4})$')
+passing["Player"] = passing["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+
+passing_kelly = passing[passing["Era"] == "Brian Kelly"]
+passing_freeman = passing[passing["Era"] == "Marcus Freeman"]
+
+passing_kelly.to_csv("nd_passing_kelly_2018_2021.csv", index=False)
+passing_freeman.to_csv("nd_passing_freeman_2022_2026.csv", index=False)
+
+print("Kelly Passing:", passing_kelly["Season"].unique())
+print("Freeman Passing:", passing_freeman["Season"].unique())
+```
+
+
+Next, I will split the CSV file that was on rushing data to match each era of coaching. 
+
+```{python}
+rushing = pd.read_csv("espn_nd_rushing_2018_2026.csv")
+rushing["Position"] = rushing["Name"].str.extract(r'\s+([A-Z]{1,4})$')
+rushing["Player"] = rushing["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+
+rushing_kelly = rushing[rushing["Era"] == "Brian Kelly"]
+rushing_freeman = rushing[rushing["Era"] == "Marcus Freeman"]
+
+rushing_kelly.to_csv("nd_rushing_kelly_2018_2021.csv", index=False)
+rushing_freeman.to_csv("nd_rushing_freeman_2022_2026.csv", index=False)
+
+print("Kelly Rushing:", rushing_kelly["Season"].unique())
+print("Freeman Rushing:", rushing_freeman["Season"].unique())
+```
+
+
+Then, I will split the receiving data from both eras to fit in with the data from Brian Kelly's last 5 years and Marcus Freeman's first 5 years.  
+
+```{python}
+receiving = pd.read_csv("espn_nd_receiving_2018_2026.csv")
+receiving["Position"] = receiving["Name"].str.extract(r'\s+([A-Z]{1,4})$')
+receiving["Player"] = receiving["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+
+receiving_kelly = receiving[receiving["Era"] == "Brian Kelly"]
+receiving_freeman = receiving[receiving["Era"] == "Marcus Freeman"]
+
+receiving_kelly.to_csv("nd_receiving_kelly_2018_2021.csv", index=False)
+receiving_freeman.to_csv("nd_receiving_freeman_2022_2026.csv", index=False)
+
+print("Kelly Receiving:", receiving_kelly["Season"].unique())
+print("Freeman Receiving:", receiving_freeman["Season"].unique())
+```
+
+
+Finally, I will import and split up the defense data for the Brian Kelly era and the Marcus Freeman era. 
+
+```{python}
+defense = pd.read_csv("espn_nd_defense_2018_2026.csv")
+
+name_cols = ["Te'von Coney LB", "Drew White LB", "Kyle Hamilton S", "JD Bertrand LB", "Jack Kiser LB", "Drayk Bowen LB", "Luke Talich S"]
+defense["Name"] = defense[name_cols].bfill(axis=1).iloc[:, 0]
+defense = defense[["Name", "SOLO", "AST", "TOT", "SACK", "SCKYDS", "PD", "INT", "YDS", "LNG", "TD", "FF", "FR", "FTD", "Season", "Era"]]
+defense = defense[defense["Name"] != "Total"]
+
+defense["Position"] = defense["Name"].str.extract(r'\s+([A-Z]{1,4})$')
+defense["Player"] = defense["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+
+defense_kelly = defense[defense["Era"] == "Brian Kelly"]
+defense_freeman = defense[defense["Era"] == "Marcus Freeman"]
+
+defense_kelly.to_csv("nd_defense_kelly_2018_2021.csv", index=False)
+defense_freeman.to_csv("nd_defense_freeman_2022_2026.csv", index=False)
+
+print("Kelly Defense:", defense_kelly["Season"].unique())
+print("Freeman Defense:", defense_freeman["Season"].unique())
+```
+
+For the defense, receiving, rushing, and passing, I split the data up from the scrape CSV files to match each era of the coaches I am looking at
+
+I created four new files of defense, receiving, rusing and passing to be based on the last 5 years of the Brian Kelly era. 
+
+I also created 4 new files of defense, receiving, rushing, and passing to be based on the first 5 years of the Marcus Freeman era. 
+
+I did this so that I can easily access each data based upon the coach at that time. 
+
+
+1. Rushing Efficiency 
+To grasp a better idea of which coach was better, the first thing I want to look at is the rushing efficiency. 
+
+First, I am comparing the seasons and the era of total carries, total rush yards, total touchdown, and yard per carry. 
+```{python}
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+rushing_kelly = pd.read_csv("nd_rushing_kelly_2018_2021.csv")
+rushing_freeman = pd.read_csv("nd_rushing_freeman_2022_2026.csv")
+
+rushing_all = pd.concat([rushing_kelly, rushing_freeman], ignore_index=True)
+
+rush_season = rushing_all.groupby(["Season", "Era"])[["CAR", "YDS", "TD"]].sum().reset_index()
+rush_season["Yards_Per_Carry"] = (rush_season["YDS"] / rush_season["CAR"]).round(2)
+
+print(rush_season)
+print(rush_season.groupby("Era")[["CAR", "YDS", "TD", "Yards_Per_Carry"]].mean().round(2))
+```
+
+Next, I am plotting this data to get a rough idea at what each season looked like as far as the total rushing yards per carry. 
+```{python}
+plt.figure(figsize=(10, 4))
+sns.barplot(data=rush_season, x="Season", y="Yards_Per_Carry", hue="Era", dodge=False)
+plt.title("Notre Dame Rushing Yards Per Carry by Season (2018-2026)")
+plt.ylabel("Yards Per Carry")
+plt.ylim(0, 6.5)
+plt.show()
+```
+
+When looking at the bar chart that results from this data, it is clear that during the Freeman era, the team was more efficient when it came to yards per carry. 2025 stands out from the rest, as the team averaged 6.04 yards per carry. 
+
+Finally, I want to look and see who were the top 5 rushers during each coaches era. 
+```{python}
+kelly_top_rushers = rushing_kelly.groupby("Player")[["CAR", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
+freeman_top_rushers = rushing_freeman.groupby("Player")[["CAR", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
+
+print("Brian Kelly Era Top 5 Rushers:")
+print(kelly_top_rushers)
+
+print("\nMarcus Freeman Era Top 5 Rushers:")
+print(freeman_top_rushers)
+```
+
+The best rusher in the Brian Kelly era was Kyren Williams. Williams average 419 carries, 2,153 total yards of rushing, and 27 touchdowns total. 
+
+Meanwhile, the top rusher in the Marcus Freeman era was Jeremiyah Love. Love averaged 433 carries, 2,882 total rushing yards, and 36 total touchdowns. 
+
+In this data alone, there is a vast difference between which era clearly was more efficient in the run game. 
+
+
+2. Quarterback Passing Efficiency 
+
+First, I am going to look at the Quarterback efficiency and how well the Quqarterbacks passed the football 
+```{python}
+passing_kelly = pd.read_csv("nd_passing_kelly_2018_2021.csv")
+passing_freeman = pd.read_csv("nd_passing_freeman_2022_2026.csv")
+
+passing_all = pd.concat([passing_kelly, passing_freeman], ignore_index=True)
+
+pass_season = passing_all.groupby(["Season", "Era"])[["CMP", "ATT", "YDS", "TD", "INT", "SACK"]].sum().reset_index()
+pass_season["Completion_Pct"] = (pass_season["CMP"] / pass_season["ATT"] * 100).round(1)
+pass_season["Yards_Per_Attempt"] = (pass_season["YDS"] / pass_season["ATT"]).round(2)
+
+print(pass_season)
+print(pass_season.groupby("Era")[["ATT", "YDS", "TD", "INT", "SACK", "Completion_Pct", "Yards_Per_Attempt"]].mean().round(2))
+```
+
+Next, I am looking at the yards per attempted pass and how many sacks each quarterback took allowed per season of coaching. I also am going to plot this data on a bar chart to get a better visual understanding of the data at hand. 
+```{python}
+plt.figure(figsize=(10, 4))
+sns.barplot(data=pass_season, x="Season", y="Yards_Per_Attempt", hue="Era", dodge=False)
+plt.title("Notre Dame Passing Yards Per Attempt by Season (2018-2026)")
+plt.ylabel("Yards Per Attempt")
+plt.ylim(0, 11)
+plt.show()
+
+plt.figure(figsize=(10, 4))
+sns.barplot(data=pass_season, x="Season", y="SACK", hue="Era", dodge=False)
+plt.title("Notre Dame Sacks Allowed by Season (2018-2026)")
+plt.ylabel("Total Sacks")
+plt.ylim(0, 40)
+plt.show()
+```
+
+Finally, I want to look at the quarterbacks from each season of the Brian Kelly era and the Marcus Freeman era
+```{python}
+starters = passing_all[passing_all["ATT"] >= 100]
+print(starters[["Season", "Era", "Player", "CMP", "ATT", "CMP%", "YDS", "TD", "INT", "SACK", "RTG"]])
+```
+
+
+3. WRs
+
+```{python}
+receiving_kelly = pd.read_csv("nd_receiving_kelly_2018_2021.csv")
+receiving_freeman = pd.read_csv("nd_receiving_freeman_2022_2026.csv")
+
+receiving_all = pd.concat([receiving_kelly, receiving_freeman], ignore_index=True)
+
+pos_era = receiving_all[receiving_all["Position"].isin(["WR", "TE", "RB"])].groupby(["Era", "Position"])[["REC", "YDS", "TD"]].sum().reset_index()
+era_totals = receiving_all.groupby("Era")["YDS"].sum().reset_index().rename(columns={"YDS": "Total_Era_YDS"})
+
+pos_era = pd.merge(pos_era, era_totals, on="Era")
+pos_era["Yard_Share_Pct"] = (pos_era["YDS"] / pos_era["Total_Era_YDS"] * 100).round(1)
+
+print(pos_era)
+```
+
+```{python}
+plt.figure(figsize=(8, 4))
+sns.barplot(data=pos_era, x="Position", y="Yard_Share_Pct", hue="Era")
+plt.title("Notre Dame Receiving Yard Share by Position (2018-2026)")
+plt.ylabel("Share of Total Receiving Yards (%)")
+plt.ylim(0, 85)
+plt.show()
+```
+
+```{python}
+kelly_top_rec = receiving_kelly.groupby("Player")[["REC", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
+freeman_top_rec = receiving_freeman.groupby("Player")[["REC", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
+
+print("Brian Kelly Era Top 5 Receivers:")
+print(kelly_top_rec)
+
+print("\nMarcus Freeman Era Top 5 Receivers:")
+print(freeman_top_rec)
+```
