@@ -1,16 +1,9 @@
 # Notre Dame Football Statistics per Coaching Era
 
 
-For this project, I am looking at Notre Dame Football statistics from
-2018 to 2026. More specifically, I am looking at the difference between
-the last 5 years of the Brian Kelly era and the first 5 years of the
-Marcus Freeman era.
+For this project, I am looking at Notre Dame Football statistics from 2018 to 2026. More specifically, I am looking at the difference between the last 5 years of the Brian Kelly era and the first 5 years of the Marcus Freeman era. I want to see if statistics back up the opinions on the Freeman Era being more elite than the Kelly Era. (Obviously we know Freeman is the better choice) 
 
-First, I will scrape the data fom ESPN’s website using Playwright,
-Pandas, and StringIO. This assists me in scraping 10 years worth of data
-in one go. From there, the scraped data will be saved into four separate
-CSV files. These files will focus on passing, rushing, receiving, and
-defense.
+First, I will scrape the data fom ESPN's website using Playwright, Pandas, and StringIO. This assists me in scraping 10 years worth of data in one go. From there, the scraped data will be saved into four separate CSV files. These files will focus on passing, rushing, receiving, and defense. 
 
 ``` python
 import pandas as pd
@@ -87,12 +80,10 @@ receiving.to_csv("espn_nd_receiving_2018_2026.csv", index=False)
 defense.to_csv("espn_nd_defense_2018_2026.csv", index=False)
 ```
 
-Next, my goal is to split the scraped data from the four CSV files I
-saved into the the last 5 years of the Brian Kelly era and the first 5
-years of the Marucs Freeman era.
+Next, my goal is to split the scraped data from the four CSV files I saved into the last 5 years of the Brian Kelly era and the first 5 years of the Marcus Freeman era. 
 
-First, I will organize the passing statistics from the scraped files and
-split them up based on coaching eras.
+
+First, I will organize the passing statistics from the scraped files and split them up based on coaching eras. 
 
 ``` python
 import pandas as pd
@@ -182,18 +173,17 @@ print("Freeman Defense:", defense_freeman["Season"].unique())
     Kelly Defense: [2018 2019 2020 2021]
     Freeman Defense: [2022 2023 2024 2025 2026]
 
-For the defense, receiving, rushing, and passing, I split the data up
-from the scrape CSV files to match each era of the coaches I am looking
-at
+or the defense, receiving, rushing, and passing, I split the data up from the scrape CSV files to match each era of the coaches I am looking at
 
-I created four new files of defense, receiving, rusing and passing to be
-based on the last 5 years of the Brian Kelly era.
+I created four new files of defense, receiving, rusing and passing to be based on the last 5 years of the Brian Kelly era. 
 
-I also created 4 new files of defense, receiving, rushing, and passing
-to be based on the first 5 years of the Marcus Freeman era.
+I also created 4 new files of defense, receiving, rushing, and passing to be based on the first 5 years of the Marcus Freeman era. 
 
-I did this so that I can easily access each data based upon the coach at
-that time.
+I did this so that I can easily access each data based upon the coach at that time. 
+
+
+Loading in this information so that I can use it for the rest of the project
+
 
 1.  Rushing Efficiency To grasp a better idea of which coach was better,
     the first thing I want to look at is the rushing efficiency.
@@ -402,7 +392,9 @@ print(starters[["Season", "Era", "Player", "CMP", "ATT", "CMP%", "YDS", "TD", "I
     23    12  168.1  
     27     4  162.1  
 
-3.  WRs
+3. Who had the more efficient players when it came to catching the ball? 
+
+First thing that I want to do is import the data on who had the better catchers per position for each era of coaching. I will be looking at WRs, TEs, and RBs for this potion of the project.
 
 ``` python
 receiving_kelly = pd.read_csv("nd_receiving_kelly_2018_2021.csv")
@@ -427,6 +419,9 @@ print(pos_era)
     4  Marcus Freeman       TE  262  3002  30          15037            20.0
     5  Marcus Freeman       WR  696  9617  79          15037            64.0
 
+After looking at this portion of the data, the stats are INSANE. I first looked at Brian Kelly's stats and was like wow 1,200 receieving yards for an RB is not bad. Then I looked at how Freeman's RBs catch the ball, and they have recorded a total of 2,000 yards. Then I loooked at TEs. Freemans TEs recorded 3,002 yards. Meanwhile Kelly's recorded 2,930 yards. Close in numbers, but Freeman wins this matchup as well. Finall, I checks out the WR statics. Clearly Freeman knows how to move the ball through the air because his WR core recorded a combined 9,617 receiving yards. Meanwhile Kelly had 8,672, which is rather mediocre in comparison to Marcus Freeman. 
+
+
 ``` python
 plt.figure(figsize=(8, 4))
 sns.barplot(data=pos_era, x="Position", y="Yard_Share_Pct", hue="Era")
@@ -437,6 +432,9 @@ plt.show()
 ```
 
 ![](readme_files/figure-commonmark/cell-14-output-1.png)
+
+And finally, I want to get the names of the players who contributed to the stats above. 
+
 
 ``` python
 kelly_top_rec = receiving_kelly.groupby("Player")[["REC", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
@@ -466,3 +464,12 @@ print(freeman_top_rec)
     Mitchell Evans     75   882   5
     Jayden Thomas      64   838   7
     Michael Mayer      67   809   9
+
+
+
+Brian Kelly's best receiver was Chase Claypool. Claypool had 116 receptions for 1,676 yards and 17 touchdowns. When thinking about YPC, Javon McKinley, had the most yards per catch in the Kelly era, with about 18.58 yards per reception. 
+
+In the Marcus Freeman era, Jordan Faison and Jaden Greathouse have been a dominant duo. Faison has a total of 154 receptions, 2,042 yards, and 16 total touchdowns. Greathouse has 90 receptions fo 1,346 yards and 11 touchdowns. These two have been an elite duo for Freeman and the Irish. 
+
+
+In conclusion, Marcus Freeman has obviously been the better coach for the Fighting Irish. Not only does he embody everything Notre Dame is during his everyday life, but also as a coach. Marcus Freeman remains supreme! 
