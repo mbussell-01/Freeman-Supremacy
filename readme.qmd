@@ -3,12 +3,15 @@ title: "Notre Dame Football Statistics per Coaching Era"
 format: gfm
 ---
 
-For this project, I am looking at Notre Dame Football statistics from 2018 to 2026. More specifically, I am looking at the difference between the last 5 years of the Brian Kelly era and the first 5 years of the Marcus Freeman era. 
+For this project, I am looking at Notre Dame Football statistics from 2018 to 2026. More specifically, I am looking at the difference between the last 5 years of the Brian Kelly era and the first 5 years of the Marcus Freeman era. I want to see if statistics back up the opinions on the Freeman Era being more elite than the Kelly Era. (Obviously we know Freeman is the better choice) 
 
 First, I will scrape the data fom ESPN's website using Playwright, Pandas, and StringIO. This assists me in scraping 10 years worth of data in one go. From there, the scraped data will be saved into four separate CSV files. These files will focus on passing, rushing, receiving, and defense. 
 
+#| eval: false
+
 ```{python}
 #| eval: false
+
 import pandas as pd
 from io import StringIO
 from playwright.async_api import async_playwright
@@ -23,7 +26,7 @@ rushing_list = []
 receiving_list = []
 defense_list = []
 
-for year in range(2018, 2027):
+for year in range(2018, 2026):
     era = "Brian Kelly" if year <= 2021 else "Marcus Freeman"
     url = base_url if year == 2026 else f"{base_url}/season/{year}"
     await page.goto(url, wait_until="domcontentloaded")
@@ -89,12 +92,12 @@ Next, my goal is to split the scraped data from the four CSV files I saved into 
 First, I will organize the passing statistics from the scraped files and split them up based on coaching eras. 
 ```{python}
 import pandas as pd
-passing = pd.read_csv("espn_nd_passing_2018_2026.csv")
-passing["Position"] = passing["Name"].str.extract(r'\s+([A-Z]{1,4})$')
-passing["Player"] = passing["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+passing_data = pd.read_csv("espn_nd_passing_2018_2026.csv")
+passing_data["Position"] = passing["Name"].str.extract(r'\s+([A-Z]{1,4})$')
+passing_data["Player"] = passing_data["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
 
-passing_kelly = passing[passing["Era"] == "Brian Kelly"]
-passing_freeman = passing[passing["Era"] == "Marcus Freeman"]
+passing_kelly = passing_data[passing_data["Era"] == "Brian Kelly"]
+passing_freeman = passing_data[passing_data["Era"] == "Marcus Freeman"]
 
 passing_kelly.to_csv("nd_passing_kelly_2018_2021.csv", index=False)
 passing_freeman.to_csv("nd_passing_freeman_2022_2026.csv", index=False)
@@ -107,12 +110,12 @@ print("Freeman Passing:", passing_freeman["Season"].unique())
 Next, I will split the CSV file that was on rushing data to match each era of coaching. 
 
 ```{python}
-rushing = pd.read_csv("espn_nd_rushing_2018_2026.csv")
-rushing["Position"] = rushing["Name"].str.extract(r'\s+([A-Z]{1,4})$')
-rushing["Player"] = rushing["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+rushing_data = pd.read_csv("espn_nd_rushing_2018_2026.csv")
+rushing["Position"] = rushing_data["Name"].str.extract(r'\s+([A-Z]{1,4})$')
+rushing_data["Player"] = rushing_data["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
 
-rushing_kelly = rushing[rushing["Era"] == "Brian Kelly"]
-rushing_freeman = rushing[rushing["Era"] == "Marcus Freeman"]
+rushing_kelly = rushing_data[rushing_data["Era"] == "Brian Kelly"]
+rushing_freeman = rushing_data[rushing_data["Era"] == "Marcus Freeman"]
 
 rushing_kelly.to_csv("nd_rushing_kelly_2018_2021.csv", index=False)
 rushing_freeman.to_csv("nd_rushing_freeman_2022_2026.csv", index=False)
@@ -125,12 +128,12 @@ print("Freeman Rushing:", rushing_freeman["Season"].unique())
 Then, I will split the receiving data from both eras to fit in with the data from Brian Kelly's last 5 years and Marcus Freeman's first 5 years.  
 
 ```{python}
-receiving = pd.read_csv("espn_nd_receiving_2018_2026.csv")
-receiving["Position"] = receiving["Name"].str.extract(r'\s+([A-Z]{1,4})$')
-receiving["Player"] = receiving["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+receiving_data = pd.read_csv("espn_nd_receiving_2018_2026.csv")
+receiving_data["Position"] = receiving_data["Name"].str.extract(r'\s+([A-Z]{1,4})$')
+receiving_data["Player"] = receiving_data["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
 
-receiving_kelly = receiving[receiving["Era"] == "Brian Kelly"]
-receiving_freeman = receiving[receiving["Era"] == "Marcus Freeman"]
+receiving_kelly = receiving_data[receiving_data["Era"] == "Brian Kelly"]
+receiving_freeman = receiving_data[receiving_data["Era"] == "Marcus Freeman"]
 
 receiving_kelly.to_csv("nd_receiving_kelly_2018_2021.csv", index=False)
 receiving_freeman.to_csv("nd_receiving_freeman_2022_2026.csv", index=False)
@@ -143,24 +146,34 @@ print("Freeman Receiving:", receiving_freeman["Season"].unique())
 Finally, I will import and split up the defense data for the Brian Kelly era and the Marcus Freeman era. 
 
 ```{python}
-defense = pd.read_csv("espn_nd_defense_2018_2026.csv")
+import pandas as pd
 
-name_cols = ["Te'von Coney LB", "Drew White LB", "Kyle Hamilton S", "JD Bertrand LB", "Jack Kiser LB", "Drayk Bowen LB", "Luke Talich S"]
-defense["Name"] = defense[name_cols].bfill(axis=1).iloc[:, 0]
-defense = defense[["Name", "SOLO", "AST", "TOT", "SACK", "SCKYDS", "PD", "INT", "YDS", "LNG", "TD", "FF", "FR", "FTD", "Season", "Era"]]
-defense = defense[defense["Name"] != "Total"]
+defense_data = pd.read_csv("espn_nd_defense_2018_2026.csv")
 
-defense["Position"] = defense["Name"].str.extract(r'\s+([A-Z]{1,4})$')
-defense["Player"] = defense["Name"].str.replace(r'\s+[A-Z]{1,4}$', '', regex=True).str.strip()
+stat_cols = [
+    "SOLO", "AST", "TOT", "SACK", "SCKYDS", "PD", "INT", "YDS", "LNG",
+    "TD", "FF", "FR", "FTD", "Season", "Era"]
+    
+name_cols = [col for col in defense_data.columns if col not in stat_cols]
 
-defense_kelly = defense[defense["Era"] == "Brian Kelly"]
-defense_freeman = defense[defense["Era"] == "Marcus Freeman"]
+defense_data["Name"] = defense_data[name_cols].fillna("").agg("".join, axis=1)
+
+defense_data = defense_data[["Name"] + stat_cols]
+defense_data = defense_data[defense_data["Name"] != "Total"].copy()
+
+defense_data["Position"] = defense_data["Name"].str.extract(r"\s+([A-Z]{1,4})$")
+defense_data["Player"] = (
+    defense_data["Name"].str.replace(r"\s+[A-Z]{1,4}$", "", regex=True).str.strip())
+
+defense_kelly = defense_data[defense_data["Era"] == "Brian Kelly"]
+defense_freeman = defense_data[defense_data["Era"] == "Marcus Freeman"]
 
 defense_kelly.to_csv("nd_defense_kelly_2018_2021.csv", index=False)
 defense_freeman.to_csv("nd_defense_freeman_2022_2026.csv", index=False)
 
 print("Kelly Defense:", defense_kelly["Season"].unique())
 print("Freeman Defense:", defense_freeman["Season"].unique())
+
 ```
 
 For the defense, receiving, rushing, and passing, I split the data up from the scrape CSV files to match each era of the coaches I am looking at
@@ -172,15 +185,19 @@ I also created 4 new files of defense, receiving, rushing, and passing to be bas
 I did this so that I can easily access each data based upon the coach at that time. 
 
 
+Loading in this information so that I can use it for the rest of the project
+```{python}
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+```
+
+
 1. Rushing Efficiency 
 To grasp a better idea of which coach was better, the first thing I want to look at is the rushing efficiency. 
 
 First, I am comparing the seasons and the era of total carries, total rush yards, total touchdown, and yard per carry. 
 ```{python}
-import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-
 rushing_kelly = pd.read_csv("nd_rushing_kelly_2018_2021.csv")
 rushing_freeman = pd.read_csv("nd_rushing_freeman_2022_2026.csv")
 
@@ -197,7 +214,7 @@ Next, I am plotting this data to get a rough idea at what each season looked lik
 ```{python}
 plt.figure(figsize=(10, 4))
 sns.barplot(data=rush_season, x="Season", y="Yards_Per_Carry", hue="Era", dodge=False)
-plt.title("Notre Dame Rushing Yards Per Carry by Season (2018-2026)")
+plt.title("Rushing Yards Per Carry (2018-2026)")
 plt.ylabel("Yards Per Carry")
 plt.ylim(0, 6.5)
 plt.show()
@@ -208,12 +225,13 @@ When looking at the bar chart that results from this data, it is clear that duri
 Finally, I want to look and see who were the top 5 rushers during each coaches era. 
 ```{python}
 kelly_top_rushers = rushing_kelly.groupby("Player")[["CAR", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
+
 freeman_top_rushers = rushing_freeman.groupby("Player")[["CAR", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
 
-print("Brian Kelly Era Top 5 Rushers:")
+print("Brian Kelly Era Top 5 Rushers")
 print(kelly_top_rushers)
 
-print("\nMarcus Freeman Era Top 5 Rushers:")
+print("\nMarcus Freeman Era Top 5 Rushers")
 print(freeman_top_rushers)
 ```
 
@@ -221,12 +239,12 @@ The best rusher in the Brian Kelly era was Kyren Williams. Williams average 419 
 
 Meanwhile, the top rusher in the Marcus Freeman era was Jeremiyah Love. Love averaged 433 carries, 2,882 total rushing yards, and 36 total touchdowns. 
 
-In this data alone, there is a vast difference between which era clearly was more efficient in the run game. 
+It is rather interesting that both Jeremiyah Love and Audric Estime, who were Freeman era running backs,  have better statistics in comparison to Brian Kelly's best running back. This truly shows that during the Freeman era, running the ball has been extremely efficient when in comparison to the Kelly era. 
 
 
 2. Quarterback Passing Efficiency 
 
-First, I am going to look at the Quarterback efficiency and how well the Quqarterbacks passed the football 
+First, I am going to look at the Quarterback efficiency and how well the Quarterbacks threw the football. The goal here is to see who had the better QB when it came to throwing yards, completions, and yards per attempt. 
 ```{python}
 passing_kelly = pd.read_csv("nd_passing_kelly_2018_2021.csv")
 passing_freeman = pd.read_csv("nd_passing_freeman_2022_2026.csv")
@@ -241,13 +259,16 @@ print(pass_season)
 print(pass_season.groupby("Era")[["ATT", "YDS", "TD", "INT", "SACK", "Completion_Pct", "Yards_Per_Attempt"]].mean().round(2))
 ```
 
+Based on this alone, clearly the Marcus Freeman Era proves to be more efficient yet again. When looking at the yard per attempt, Freeman's Qbs get about 8.46 yards per throw, in comparison to Kelly's 8 yards. Looking at Attempts, Kelly leads, but true ball knowers recognize Freeman had Jeremiyah Love and Jadarian Price who ran the place (no pun intended). Kelly leads in passing yards, but lets recall teh QB mess that Kelly left Freeman with. 
+
+
 Next, I am looking at the yards per attempted pass and how many sacks each quarterback took allowed per season of coaching. I also am going to plot this data on a bar chart to get a better visual understanding of the data at hand. 
 ```{python}
 plt.figure(figsize=(10, 4))
 sns.barplot(data=pass_season, x="Season", y="Yards_Per_Attempt", hue="Era", dodge=False)
 plt.title("Notre Dame Passing Yards Per Attempt by Season (2018-2026)")
 plt.ylabel("Yards Per Attempt")
-plt.ylim(0, 11)
+plt.ylim(0, 10)
 plt.show()
 
 plt.figure(figsize=(10, 4))
@@ -258,46 +279,67 @@ plt.ylim(0, 40)
 plt.show()
 ```
 
+
+
 Finally, I want to look at the quarterbacks from each season of the Brian Kelly era and the Marcus Freeman era
 ```{python}
 starters = passing_all[passing_all["ATT"] >= 100]
 print(starters[["Season", "Era", "Player", "CMP", "ATT", "CMP%", "YDS", "TD", "INT", "SACK", "RTG"]])
 ```
 
+Out of all the quarterback, it is no surprise that Brian Kelly has the worst one, which would be Brandon Wimbush. Wimbush only had 54 completions our of 102 attempts, completing for 719 yards, 4 touchdowns and 6 interceptions. Brian Kelly's best QB was Ian Book, who he luckily had for three years. Kelly would have been out of a job sooner if it were not for Ian Book. Book's best season was in 2018, when he was splitting snaps with Wimbush. 68.2% completion rate, 2,628 yards thrown, 19 touchdowns, and finally 7 interceptions. 
 
-3. WRs
+Even when looking at Freeman's worst QB, Drew Pyne still beats Brandown Wimbush any day of the week. With no surprise, CJ Carr has been Freeman's best quarterback. Carr has a completion rate of 67.7%, 24 touchdowns and 3 interceptions. Freeman is in elite company woth CJ Carr at the helm. 
 
+
+3. Who had the more efficient players when it came to catching the ball? 
+
+First thing thta I want to do is import the data on who had the better catchers per position for each era of coaching. I will be looking at WRs, TEs, and RBs for this potion of the project.  
 ```{python}
 receiving_kelly = pd.read_csv("nd_receiving_kelly_2018_2021.csv")
 receiving_freeman = pd.read_csv("nd_receiving_freeman_2022_2026.csv")
 
 receiving_all = pd.concat([receiving_kelly, receiving_freeman], ignore_index=True)
 
-pos_era = receiving_all[receiving_all["Position"].isin(["WR", "TE", "RB"])].groupby(["Era", "Position"])[["REC", "YDS", "TD"]].sum().reset_index()
+position_era = receiving_all.query("Position == 'WR' or Position == 'TE' or Position == 'RB'").groupby(["Era", "Position"])[["REC", "YDS", "TD"]].sum().reset_index()
 era_totals = receiving_all.groupby("Era")["YDS"].sum().reset_index().rename(columns={"YDS": "Total_Era_YDS"})
 
-pos_era = pd.merge(pos_era, era_totals, on="Era")
-pos_era["Yard_Share_Pct"] = (pos_era["YDS"] / pos_era["Total_Era_YDS"] * 100).round(1)
+position_era = pd.merge(pos_era, era_totals, on="Era")
+position_era["Yard_Share_Pct"] = (pos_era["YDS"] / pos_era["Total_Era_YDS"] * 100).round(1)
 
 print(pos_era)
 ```
+After looking at this portion of the data, the stats are INSANE. I first looked at Brian Kelly's stats and was like wow 1,200 receieving yards for an RB is not bad. Then I looked at how Freeman's RBs catch the ball, and they have recorded a total of 2,000 yards. Then I loooked at TEs. Freemans TEs recorded 3,002 yards. Meanwhile Kelly's recorded 2,930 yards. Close in numbers, but Freeman wins this matchup as well. Finall, I checks out the WR statics. Clearly Freeman knows how to move the ball through the air because his WR core recorded a combined 9,617 receiving yards. Meanwhile Kelly had 8,672, which is rather mediocre in comparison to Marcus Freeman. 
+
 
 ```{python}
 plt.figure(figsize=(8, 4))
 sns.barplot(data=pos_era, x="Position", y="Yard_Share_Pct", hue="Era")
 plt.title("Notre Dame Receiving Yard Share by Position (2018-2026)")
-plt.ylabel("Share of Total Receiving Yards (%)")
-plt.ylim(0, 85)
+plt.ylabel("Total Receiving Yards (%)")
+plt.ylim(0,80)
 plt.show()
 ```
+Here, I am just plugging the information about into a bar chart so we can visualize how awesome Marcus Freeman is as a coach. This visualization showcases the data from above. 
 
+
+And finally, I want to get the names of the players who contributed to the stats above. 
 ```{python}
-kelly_top_rec = receiving_kelly.groupby("Player")[["REC", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
-freeman_top_rec = receiving_freeman.groupby("Player")[["REC", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
+kelly_top_receivers = receiving_kelly.groupby("Player")[["REC", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
+freeman_top_receivers = receiving_freeman.groupby("Player")[["REC", "YDS", "TD"]].sum().sort_values("YDS", ascending=False).head(5)
 
-print("Brian Kelly Era Top 5 Receivers:")
-print(kelly_top_rec)
+kelly_top_receivers["YPC"] = (kelly_top_receivers["YDS"] / kelly_top_receivers["REC"]).round(2)
+freeman_top_receivers["YPC"] = (freeman_top_receivers["YDS"] / freeman_top_receivers["REC"]).round(2)
 
-print("\nMarcus Freeman Era Top 5 Receivers:")
-print(freeman_top_rec)
+print("Top 5 Receivers from the Kelly Era")
+print(kelly_top_receivers)
+
+print("\nTop 5 Receivers from the Freeman Era")
+print(freeman_top_receivers)
 ```
+Brian Kelly's best receiver was Chase Claypool. Claypool had 116 receptions for 1,676 yards and 17 touchdowns. When thinking about YPC, Javon McKinley, had the most yards per catch in the Kelly era, with about 18.58 yards per reception. 
+
+In the Marcus Freeman era, Jordan Faison and Jaden Greathouse have been a dominant duo. Faison has a total of 154 receptions, 2,042 yards, and 16 total touchdowns. Greathouse has 90 receptions fo 1,346 yards and 11 touchdowns. These two have been an elite duo for Freeman and the Irish. 
+
+
+In conclusion, Marcus Freeman has obviously been the better coach for the Fighting Irish. Not only does he embody everything Notre Dame is during his everyday life, but also as a coach. Marcus Freeman remains supreme! 
